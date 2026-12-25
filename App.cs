@@ -2,7 +2,16 @@ namespace Repro;
 
 public static class MauiProgram
 {
-	public static MauiApp CreateMauiApp() => MauiApp.CreateBuilder().UseMauiApp<App>().Build();
+	public static MauiApp CreateMauiApp()
+	{
+		SliderColorsFix.Apply();
+
+		return MauiApp.CreateBuilder().UseMauiApp<App>().Build();
+	}
+}
+
+public class FixedSlider : Slider
+{
 }
 
 public class App : Application
@@ -15,6 +24,7 @@ public class App : Application
 		SetColors(redSlider, Colors.Red);
 
 		var resetSlider = new Slider { Value = 0.5 };
+		var fixedSlider = new FixedSlider { Value = 0.5 };
 		var redSwitch = new Switch { ThumbColor = Colors.Red };
 		var resetSwitch = new Switch();
 
@@ -29,6 +39,7 @@ public class App : Application
 					new Label { Text = "Slider, colors never set" }, new Slider { Value = 0.5 },
 					new Label { Text = "Slider, colors red" }, redSlider,
 					new Label { Text = "Slider, colors red, then null (bug)" }, resetSlider,
+					new Label { Text = "Slider, colors red, then null (suggested fix)" }, fixedSlider,
 					new Label { Text = "Switch, ThumbColor never set" }, new Switch(),
 					new Label { Text = "Switch, ThumbColor red" }, redSwitch,
 					new Label { Text = "Switch, ThumbColor red, then null (control)" }, resetSwitch
@@ -38,15 +49,17 @@ public class App : Application
 
 		page.Loaded += async (_, _) =>
 		{
-			await Report("before", resetSlider, resetSwitch);
+			await Report("before", resetSlider, fixedSlider, resetSwitch);
 
 			SetColors(resetSlider, Colors.Red);
+			SetColors(fixedSlider, Colors.Red);
 			resetSwitch.ThumbColor = Colors.Red;
-			await Report("red", resetSlider, resetSwitch);
+			await Report("red", resetSlider, fixedSlider, resetSwitch);
 
 			SetColors(resetSlider, null);
+			SetColors(fixedSlider, null);
 			resetSwitch.ThumbColor = null;
-			await Report("after-null", resetSlider, resetSwitch);
+			await Report("after-null", resetSlider, fixedSlider, resetSwitch);
 
 			ReproLog.Write("DONE");
 		};
@@ -62,11 +75,13 @@ public class App : Application
 	}
 
 	// Reads the native views after they had time to apply and draw the change
-	static async Task Report(string stage, Slider slider, Switch toggle)
+	static async Task Report(string stage, params VisualElement[] controls)
 	{
 		await Task.Delay(TimeSpan.FromSeconds(1.5));
-		ReproLog.Write($"control=Slider stage={stage} {NativeColors.Describe(slider)}");
-		ReproLog.Write($"control=Switch stage={stage} {NativeColors.Describe(toggle)}");
+		foreach (var control in controls)
+		{
+			ReproLog.Write($"control={control.GetType().Name} stage={stage} {NativeColors.Describe(control)}");
+		}
 	}
 }
 
