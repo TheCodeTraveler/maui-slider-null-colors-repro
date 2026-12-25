@@ -14,7 +14,7 @@ On Android and iOS the slider stays red. A visual state, a trigger or a theme ch
 
 `Switch.ThumbColor` does go back to its first look.
 
-Issue: not filed yet
+Issue: https://github.com/dotnet/maui/issues/42444
 
 ## Run it
 
